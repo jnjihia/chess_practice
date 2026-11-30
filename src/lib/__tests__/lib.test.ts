@@ -115,6 +115,11 @@ describe('notation', async () => {
     expect(parseMove(new Chess(fen), 'Re8#')?.san).toBe('Re8#');
     expect(parseMove(new Chess(fen), 'Qd4')).toBeNull();
   });
+  it('numbers move lines for either side moving first', async () => {
+    const { formatLine } = await import('../notation');
+    expect(formatLine(['Qa6+', 'Kb8', 'Qb7#'], 'w')).toBe('1.Qa6+ Kb8 2.Qb7#');
+    expect(formatLine(['Qa3+', 'Kb1', 'Qb2#'], 'b')).toBe('1...Qa3+ 2.Kb1 Qb2#');
+  });
 });
 
 describe('mate bank', async () => {
@@ -126,4 +131,32 @@ describe('mate bank', async () => {
     const sample = bank.filter((_, i) => i % 12 === 0);
     for (const e of sample) expect(mateKeys(e.fen, e.moves).map((m) => m.san)).toEqual([e.key]);
   }, 60_000);
+  it('includes Black-to-move mates in one, each legal with exactly one mating move', async () => {
+    const { validateFen } = await import('chess.js');
+    const black = bank.filter((e) => e.fen.split(' ')[1] === 'b');
+    expect(black.length).toBeGreaterThanOrEqual(30);
+    for (const e of black) {
+      expect(e.level).toBe(1);
+      expect(e.moves).toBe(1);
+      expect(validateFen(e.fen).ok).toBe(true);
+      // White (the side not to move) must not be in check, or the position could not arise.
+      expect(new Chess(e.fen.replace(' b ', ' w ')).inCheck()).toBe(false);
+      expect(mateKeys(e.fen, 1).map((m) => m.san)).toEqual([e.key]);
+      const after = new Chess(e.fen);
+      after.move(e.key);
+      expect(after.isCheckmate()).toBe(true);
+    }
+  });
+  it('mate tasks tell the player which side moves', async () => {
+    const { mateTask } = await import('../exercises/mates');
+    const sides = new Set<string>();
+    const rng = createRng(7);
+    for (let i = 0; i < 60; i++) {
+      const t = mateTask(1, rng);
+      const side = t.input.type === 'mate' && t.input.fen.split(' ')[1] === 'b' ? 'Black' : 'White';
+      expect(t.prompt).toContain(`${side} to move`);
+      sides.add(side);
+    }
+    expect([...sides].sort()).toEqual(['Black', 'White']);
+  });
 });
