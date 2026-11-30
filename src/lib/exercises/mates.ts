@@ -29,13 +29,15 @@ export function pieceList(fen: string): { white: string; black: string } {
 export function mateTask(level: Level, rng: Rng = createRng()): Task {
   const entry = pick(rng, ENTRIES.filter((e) => e.level === level));
   const { white, black } = pieceList(entry.fen);
+  const side = entry.fen.split(' ')[1] === 'b' ? 'Black' : 'White';
+  const memo = side === 'White' ? `White: ${white}. Black: ${black}.` : `Black: ${black}. White: ${white}.`;
   return {
     id: `mates-${Date.now()}-${counter++}`,
     module: 'mates',
     level,
     title: entry.moves === 1 ? 'Mate in one' : `Mate in ${entry.moves}`,
-    prompt: `Picture the position without a board. White to move and mate in ${entry.moves}. Enter White's ${entry.moves === 1 ? 'move' : 'first move'}.`,
-    memo: `White: ${white}. Black: ${black}.`,
+    prompt: `Picture the position without a board. ${side} to move and mate in ${entry.moves}. Enter ${side}'s ${entry.moves === 1 ? 'move' : 'first move'}.`,
+    memo,
     input: { type: 'mate', fen: entry.fen, moves: entry.moves },
     explanation: `The key move is ${entry.key}.`,
   };

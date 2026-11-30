@@ -16,9 +16,25 @@ export interface BoardProps {
   onSquare?: (square: string) => void;
   size?: 'full' | 'small';
   label?: string;
+  /** Which side sits at the bottom. "black" flips the board (h8 bottom-left). */
+  orientation?: 'white' | 'black';
 }
 
-export function Board({ fen, variant = 'normal', selected = [], marked = [], lastMove, onSquare, size = 'full', label }: BoardProps) {
+export function Board({
+  fen,
+  variant = 'normal',
+  selected = [],
+  marked = [],
+  lastMove,
+  onSquare,
+  size = 'full',
+  label,
+  orientation = 'white',
+}: BoardProps) {
+  const flipped = orientation === 'black';
+  /** Screen column and row (0..7, top-left origin) for board coordinates x (file) and y (rank), both 0..7. */
+  const col = (x: number) => (flipped ? 7 - x : x);
+  const row = (y: number) => (flipped ? y : 7 - y);
   const pieces = useMemo(() => {
     if (!fen) return [];
     return (new Chess(fen).board().flat().filter(Boolean) as { square: string; type: string; color: string }[]);
@@ -32,19 +48,21 @@ export function Board({ fen, variant = 'normal', selected = [], marked = [], las
       const [x, y] = toXY(sq);
       const dark = (x + y) % 2 === 0;
       const tone = markMap.get(sq);
+      const sx = col(x);
+      const sy = row(y);
       const fill =
         variant === 'blind' ? 'var(--sq-blind)' : dark ? 'var(--sq-dark)' : 'var(--sq-light)';
       squares.push(
         <g key={sq} onClick={onSquare ? () => onSquare(sq) : undefined} className={onSquare ? 'sq clickable' : 'sq'}>
-          <rect x={f} y={8 - rank} width={1} height={1} fill={fill} stroke={variant === 'blind' ? 'var(--sq-blind-line)' : 'none'} strokeWidth={0.02} />
+          <rect x={sx} y={sy} width={1} height={1} fill={fill} stroke={variant === 'blind' ? 'var(--sq-blind-line)' : 'none'} strokeWidth={0.02} />
           {lastMove && (lastMove.from === sq || lastMove.to === sq) && (
-            <rect x={f} y={8 - rank} width={1} height={1} fill="var(--sq-last)" />
+            <rect x={sx} y={sy} width={1} height={1} fill="var(--sq-last)" />
           )}
-          {sel.has(sq) && <rect x={f + 0.04} y={8 - rank + 0.04} width={0.92} height={0.92} fill="var(--sq-select)" rx={0.08} />}
+          {sel.has(sq) && <rect x={sx + 0.04} y={sy + 0.04} width={0.92} height={0.92} fill="var(--sq-select)" rx={0.08} />}
           {tone && (
             <rect
-              x={f + 0.06}
-              y={8 - rank + 0.06}
+              x={sx + 0.06}
+              y={sy + 0.06}
               width={0.88}
               height={0.88}
               rx={0.1}
@@ -66,8 +84,8 @@ export function Board({ fen, variant = 'normal', selected = [], marked = [], las
           return (
             <text
               key={p.square}
-              x={x + 0.5}
-              y={7 - y + 0.8}
+              x={col(x) + 0.5}
+              y={row(y) + 0.8}
               textAnchor="middle"
               fontSize={0.86}
               className={`piece piece-${p.color}`}
@@ -78,12 +96,12 @@ export function Board({ fen, variant = 'normal', selected = [], marked = [], las
           );
         })}
         {FILES.map((f, i) => (
-          <text key={f} x={i + 0.5} y={8.36} textAnchor="middle" fontSize={0.28} className="coord">
+          <text key={f} x={col(i) + 0.5} y={8.36} textAnchor="middle" fontSize={0.28} className="coord">
             {f}
           </text>
         ))}
-        {[8, 7, 6, 5, 4, 3, 2, 1].map((r, i) => (
-          <text key={r} x={-0.22} y={i + 0.6} textAnchor="middle" fontSize={0.28} className="coord">
+        {[1, 2, 3, 4, 5, 6, 7, 8].map((r) => (
+          <text key={r} x={-0.22} y={row(r - 1) + 0.6} textAnchor="middle" fontSize={0.28} className="coord">
             {r}
           </text>
         ))}

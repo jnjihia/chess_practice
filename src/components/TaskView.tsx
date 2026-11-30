@@ -1,7 +1,7 @@
 import { Chess, type Square as ChessSquare } from "chess.js";
 import { useEffect, useRef, useState } from 'react';
 import { samePlacement } from '../lib/exercises/detective';
-import { parseMove } from '../lib/notation';
+import { formatLine, parseMove, sideToMove } from '../lib/notation';
 import { moveKeepsMate, stubbornReply } from '../lib/solver';
 import type { Task, TaskInput } from '../lib/types';
 import { Board } from './Board';
@@ -196,6 +196,9 @@ function MateInput({ input, answered, onAnswer }: InputProps<'mate'>) {
   const [error, setError] = useState<string | null>(null);
   const timer = useRef<number>();
   useEffect(() => () => window.clearTimeout(timer.current), []);
+  const attacker = sideToMove(input.fen);
+  const attackerName = attacker === 'w' ? 'White' : 'Black';
+  const defenderName = attacker === 'w' ? 'Black' : 'White';
 
   const play = (raw: string) => {
     const game = new Chess(fen);
@@ -233,13 +236,18 @@ function MateInput({ input, answered, onAnswer }: InputProps<'mate'>) {
 
   return (
     <div className="mate">
+      <p className="turn">
+        <span className={`turn-dot turn-${attacker}`} aria-hidden="true" />
+        {attackerName} to move
+      </p>
       {line.length > 0 && (
         <p className="line">
-          So far: <strong>{line.map((m, i) => (i % 2 === 0 ? `${i / 2 + 1}.${m}` : m)).join(' ')}</strong>
-          {!answered && <> · Black replied {line[line.length - 1]}. Mate in {movesLeft} more.</>}
+          So far: <strong>{formatLine(line, attacker)}</strong>
+          {!answered && <> · {defenderName} replied {line[line.length - 1]}. Mate in {movesLeft} more.</>}
         </p>
       )}
       <Board
+        orientation={attacker === 'w' ? 'white' : 'black'}
         fen={peek || answered ? fen : undefined}
         variant={peek || answered ? 'normal' : 'blind'}
         selected={from ? [from] : []}

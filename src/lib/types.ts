@@ -8,7 +8,7 @@ export type TaskInput =
   /** Tap exactly one square on a blank board. */
   | { type: 'square'; correct: string }
   | { type: 'number'; correct: number }
-  /** Forced mate puzzle: White to move and mate in `moves`. */
+  /** Forced mate puzzle: the side to move in `fen` (White or Black) mates in `moves`. */
   | { type: 'mate'; fen: string; moves: number }
   /** Rebuild the game that reaches `targetFen` after `plies` half-moves from the start. */
   | { type: 'reconstruct'; plies: number; targetFen: string; clues: { ply: number; fen: string }[]; solution: string[] };

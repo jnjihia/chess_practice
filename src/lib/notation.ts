@@ -17,3 +17,21 @@ export function parseMove(game: Chess, text: string) {
     return null;
   }
 }
+
+/** Side to move in a FEN. */
+export function sideToMove(fen: string): 'w' | 'b' {
+  return fen.split(' ')[1] === 'b' ? 'b' : 'w';
+}
+
+/** "1.Qa6+ Kb8 2.Qb7#", or "1...Qa3+ 2.Kb1 Qb2#" when Black moved first. */
+export function formatLine(moves: string[], first: 'w' | 'b'): string {
+  const offset = first === 'w' ? 0 : 1;
+  return moves
+    .map((m, i) => {
+      const ply = i + offset;
+      const num = Math.floor(ply / 2) + 1;
+      if (ply % 2 === 0) return `${num}.${m}`;
+      return i === 0 ? `${num}...${m}` : m;
+    })
+    .join(' ');
+}
